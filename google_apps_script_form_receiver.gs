@@ -1,5 +1,5 @@
 const SHEET_NAME = "Leads";
-const NOTIFICATION_EMAILS = [];
+const NOTIFICATION_EMAILS = ["sizzleyard2026@gmail.com"];
 
 const HEADERS = [
   "Timestamp",

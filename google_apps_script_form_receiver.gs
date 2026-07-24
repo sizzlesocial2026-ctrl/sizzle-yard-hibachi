@@ -1,4 +1,6 @@
 const SHEET_NAME = "Leads";
+const NOTIFICATION_EMAILS = [];
+
 const HEADERS = [
   "Timestamp",
   "Lead Source",
@@ -53,9 +55,10 @@ const OWNERS = ["Sizzle Yard", "Song", "Team"];
 function doPost(e) {
   const sheet = getOrCreateSheet_();
   const data = JSON.parse(e.postData.contents || "{}");
+  const submittedAt = new Date();
 
   sheet.appendRow([
-    new Date(),
+    submittedAt,
     data.leadSource || "Website Form",
     data.name || "",
     data.phone || "",
@@ -83,9 +86,126 @@ function doPost(e) {
     ""
   ]);
 
+  try {
+    sendLeadNotification_(data, submittedAt);
+  } catch (error) {
+    console.error("Lead notification email failed", error);
+  }
+
   return ContentService
     .createTextOutput(JSON.stringify({ ok: true }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function sendLeadNotification_(data, submittedAt) {
+  const recipients = getNotificationRecipients_();
+  if (!recipients.length) return;
+
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const timezone = spreadsheet.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || "America/Los_Angeles";
+  const submitted = Utilities.formatDate(submittedAt, timezone, "MMM d, yyyy h:mm a");
+  const customerName = data.name || "New lead";
+  const phone = data.phone || "";
+  const email = data.email || "";
+  const city = data.city || "";
+  const eventDate = data["event-date"] || "";
+  const preferredTime = data.time || "";
+  const adults = data.adults || "";
+  const kids = data.kids || "";
+  const guests = data.guests || data["guest-count"] || "";
+  const estimatedTotal = data.estimatedTotal || data["estimated-total"] || "";
+  const estimatedBalance = data.estimatedBalance || data["estimated-balance"] || "";
+  const notes = data.notes || "";
+  const sheetUrl = spreadsheet.getUrl();
+
+  const subjectParts = ["New Sizzle Yard lead"];
+  if (customerName) subjectParts.push(customerName);
+  if (city) subjectParts.push(city);
+
+  const plainBody = [
+    "New Sizzle Yard Hibachi lead received.",
+    "",
+    `Submitted: ${submitted}`,
+    `Name: ${customerName}`,
+    `Phone: ${phone}`,
+    `Email: ${email}`,
+    `City / ZIP: ${city}`,
+    `Event Date: ${eventDate}`,
+    `Preferred Time: ${preferredTime}`,
+    `Adults: ${adults}`,
+    `Kids: ${kids}`,
+    `Total Guests: ${guests}`,
+    `Estimated Total: ${estimatedTotal}`,
+    `Estimated Balance: ${estimatedBalance}`,
+    "",
+    "Message / Notes:",
+    notes,
+    "",
+    `Lead sheet: ${sheetUrl}`
+  ].join("\n");
+
+  const htmlBody = `
+    <div style="font-family:Arial,sans-serif;color:#171412;line-height:1.45">
+      <h2 style="margin:0 0 12px">New Sizzle Yard Hibachi lead</h2>
+      <p><strong>Submitted:</strong> ${escapeHtml_(submitted)}</p>
+      <table cellpadding="6" cellspacing="0" style="border-collapse:collapse">
+        ${leadRow_("Name", customerName)}
+        ${leadRow_("Phone", phone)}
+        ${leadRow_("Email", email)}
+        ${leadRow_("City / ZIP", city)}
+        ${leadRow_("Event Date", eventDate)}
+        ${leadRow_("Preferred Time", preferredTime)}
+        ${leadRow_("Adults", adults)}
+        ${leadRow_("Kids", kids)}
+        ${leadRow_("Total Guests", guests)}
+        ${leadRow_("Estimated Total", estimatedTotal)}
+        ${leadRow_("Estimated Balance", estimatedBalance)}
+      </table>
+      <p><strong>Message / Notes:</strong><br>${escapeHtml_(notes).replace(/\n/g, "<br>")}</p>
+      <p><a href="${escapeHtml_(sheetUrl)}">Open Sizzle Yard lead sheet</a></p>
+    </div>
+  `;
+
+  const mailOptions = {
+    to: recipients.join(","),
+    subject: subjectParts.filter(Boolean).join(" - "),
+    body: plainBody,
+    htmlBody,
+    name: "Sizzle Yard Hibachi Leads"
+  };
+
+  if (isValidEmail_(email)) {
+    mailOptions.replyTo = email;
+  }
+
+  MailApp.sendEmail(mailOptions);
+}
+
+function getNotificationRecipients_() {
+  const configured = NOTIFICATION_EMAILS
+    .map(function(email) { return String(email || "").trim(); })
+    .filter(isValidEmail_);
+  if (configured.length) return configured;
+
+  const effectiveUserEmail = Session.getEffectiveUser().getEmail();
+  return isValidEmail_(effectiveUserEmail) ? [effectiveUserEmail] : [];
+}
+
+function leadRow_(label, value) {
+  return `<tr><td style="border:1px solid #ddd;font-weight:bold;background:#fff9f1">${escapeHtml_(label)}</td><td style="border:1px solid #ddd">${escapeHtml_(value || "")}</td></tr>`;
+}
+
+function escapeHtml_(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isValidEmail_(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || ""));
 }
 
 function getOrCreateSheet_() {

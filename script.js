@@ -168,6 +168,18 @@ if (bookingForm) {
   const submitStatus = document.createElement("p");
   let isSubmitting = false;
 
+  function resetSubmitState(clearStatus = true) {
+    isSubmitting = false;
+    if (clearStatus) {
+      submitStatus.textContent = "";
+    }
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = submitButtonLabel;
+      submitButton.removeAttribute("aria-busy");
+    }
+  }
+
   submitStatus.className = "form-submit-status";
   submitStatus.setAttribute("role", "status");
   submitStatus.setAttribute("aria-live", "polite");
@@ -189,6 +201,7 @@ if (bookingForm) {
     if (submitButton) {
       submitButton.disabled = true;
       submitButton.textContent = "Sending...";
+      submitButton.setAttribute("aria-busy", "true");
     }
 
     const data = Object.fromEntries(new FormData(bookingForm).entries());
@@ -231,11 +244,7 @@ if (bookingForm) {
         error_type: error?.name === "AbortError" ? "timeout" : "network"
       });
       submitStatus.textContent = "We could not send your request. Please try again or text us directly.";
-      if (submitButton) {
-        submitButton.disabled = false;
-        submitButton.textContent = submitButtonLabel;
-      }
-      isSubmitting = false;
+      resetSubmitState(false);
       return;
     }
 
@@ -243,6 +252,8 @@ if (bookingForm) {
     trackEvent("lead_form_submit");
     window.location.href = "thank-you.html?lead=1";
   });
+
+  window.addEventListener("pageshow", resetSubmitState);
 }
 
 if (document.body.classList.contains("thank-you-page")) {

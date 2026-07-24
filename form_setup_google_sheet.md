@@ -56,6 +56,21 @@ phoneE164: "+16266815258",
 
 - 页面跳到 `thank-you.html`
 - Google Sheet 出现新行
+- Apps Script 部署账号收到一封 `New Sizzle Yard lead` 邮件
 - 电话和短信按钮打开正确号码
 
 2026-07-08 已完成线上测试：测试 lead 成功写入 `Sizzle Yard Hibachi Leads`，验证后已删除测试行。
+
+## 7. 邮件通知
+
+2026-07-24 更新：`google_apps_script_form_receiver.gs` 已加入新 lead 邮件通知。
+
+默认收件人是 Apps Script 的部署账号。如果要固定发送到指定邮箱，在脚本顶部填写：
+
+```js
+const NOTIFICATION_EMAILS = ["your-email@example.com"];
+```
+
+修改 Apps Script 后必须重新部署 Web App：
+
+Deploy -> Manage deployments -> Edit -> New version -> Deploy

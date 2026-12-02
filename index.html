@@ -106,7 +106,11 @@
     <p>This is an inquiry, not a booking. No payment is required now. We confirm availability and event details before requesting the $100 deposit.</p>
     <div class="setup-value-reminder"><strong>Complimentary Setup for Qualifying LA/OC Bookings</strong><span>Tables, chairs and tablecloths are complimentary for qualifying bookings meeting the $600 pre-tax minimum.</span></div>
   </div>
-  <form class="booking-form" id="booking-form" action="thank-you.html" method="get">
+  <form class="booking-form" id="booking-form" novalidate>
+    <div class="form-honeypot" aria-hidden="true">
+      <label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <input type="hidden" name="form_started_at" value="">
     <fieldset class="form-choice form-full">
       <legend>Would you like complimentary tables, chairs &amp; tablecloths for a qualifying LA/OC booking meeting the $600 pre-tax minimum?</legend>
       <div class="choice-row">
